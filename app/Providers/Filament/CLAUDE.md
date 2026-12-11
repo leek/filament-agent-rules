@@ -240,7 +240,7 @@ For a column unique *per tenant* (not globally), use the scoped variants:
 ```php
 TextInput::make('slug')
     ->required()
-    ->scopedUnique(ignoreRecord: true);   // unique within current tenant
+    ->scopedUnique();   // unique within current tenant
 
 Select::make('category_id')
     ->scopedExists(\App\Models\Category::class, 'id');

@@ -22,7 +22,7 @@ Resolve these paths from the project root. Use the installed agent filename (`AG
 | Blade views for the panel | `resources/views/filament/CLAUDE.md` |
 | Filament tests | `tests/Feature/Filament/CLAUDE.md` |
 
-Each routed file opens with a **Checklist** of its load-bearing rules, each naming its section. Read the checklist first, then the sections your task touches.
+Most routed files open with a **Checklist** of their load-bearing rules, usually naming the section that explains each. Where there is one, read it first, then the sections your task touches.
 
 Targets Filament 5.9.0 or later in 5.x, verified against that released baseline and current official source. **MUST** check installed versions before applying these examples. APIs include extracted resource `Schemas/` and `Tables/` classes, `Filament\Actions\*`, table `recordActions()` / `toolbarActions()`, action modal `schema()`, `TextColumn::badge()`, and layout components under `Filament\Schemas\Components\*`.
 

@@ -36,7 +36,7 @@ resources.
    paragraphs to `Textarea` or rich/markdown editors, related records to
    relationship-aware components.
 4. Mirror model casts and database requirements. Add `required()`,
-   `unique(ignoreRecord: true)`, numeric/date constraints, and relationship
+   `unique()`, numeric/date constraints, and relationship
    validation where appropriate.
 5. Treat dehydration as the write boundary. Display-only fields use
    `dehydrated(false)`. Hidden privileged state must not persist accidentally.

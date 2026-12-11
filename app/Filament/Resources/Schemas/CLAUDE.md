@@ -426,7 +426,7 @@ TextInput::make('title')
 
 TextInput::make('slug')
     ->required()
-    ->unique(ignoreRecord: true);
+    ->unique();   // ignores the current record on a model-bound form
 ```
 
 Computed total (display-only):

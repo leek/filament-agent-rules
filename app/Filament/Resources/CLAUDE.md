@@ -281,7 +281,7 @@ TextColumn::make('cost_cents')
 To group multiple resources under a cluster:
 
 ```php
-protected static ?string $cluster = Commerce::class;
+protected static ?string $cluster = CommerceCluster::class;
 ```
 
 See `app/Filament/Clusters/CLAUDE.md`.

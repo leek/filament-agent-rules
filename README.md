@@ -110,7 +110,7 @@ paths:
 
 Agents that read `CLAUDE.md` / `AGENTS.md` directly see this frontmatter block as inert text and ignore it.
 
-**Nine** rule types are path-scoped and symlinked under `.claude/rules/`:
+These rule types are path-scoped and symlinked under `.claude/rules/`:
 
 | Symlink | Canonical file |
 | ------- | -------------- |

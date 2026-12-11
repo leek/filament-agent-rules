@@ -148,7 +148,7 @@ $table
 | `CheckboxColumn` | inline edit a boolean checkbox                          |
 | `ViewColumn`   | arbitrary Blade markup when no built-in column fits — see "Custom columns" |
 
-- **MUST NOT** use `BadgeColumn`; use `TextColumn::make(...)->badge()->color(fn ($state) => ...)` instead.
+- **MUST NOT** use `BadgeColumn`; use `TextColumn::make(...)->badge()` instead. An enum cast supplies the colour; add `->color(fn ($state) => ...)` only for a value with no `HasColor` enum.
 
 - **MUST** show the *effective* status when a status lapses with time (a `pending` row past its `expires_at`, a `trial` past its end date) and a scheduled job only catches up later. Badge the computed state, and make the status filter match it, so the table never shows a lapsed hold as Pending:
 

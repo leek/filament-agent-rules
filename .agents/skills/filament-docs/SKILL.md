@@ -22,6 +22,8 @@ scoped path using the active agent filename if present:
 - Claude: `CLAUDE.md`
 - Gemini: `GEMINI.md`
 - Cursor (apply-agent-rules installation): `.cursorrules`
+- Windsurf: `.windsurfrules`
+- Cline: `.clinerules`
 
 If several exist, prefer the current agent's file, then fall back to
 `CLAUDE.md`, the canonical authoring filename in this repo.
