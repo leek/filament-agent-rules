@@ -6,7 +6,7 @@ paths:
 
 # Schemas (Forms + Infolists)
 
-**Purpose:** declarative component trees for editing (Form) and viewing (Infolist) records. Both share the same `Schema` base class.
+Open `app/Filament/Resources/Schemas/examples.md` only for worked examples of resource wiring, primes, callouts, infolists or custom entries.
 
 ## Checklist
 
@@ -41,53 +41,14 @@ app/Filament/Resources/Orders/
 
 ## Shape
 
-```php
-final class OrderForm
-{
-    public static function configure(Schema $schema): Schema
-    {
-        return $schema->components([
-            Section::make('Customer')
-                ->schema([
-                    Select::make('customer_id')
-                        ->relationship('customer', 'name')
-                        ->searchable()
-                        ->preload()
-                        ->required(),
-                ])
-                ->columns(2),
-
-            Section::make('Items')
-                ->schema([
-                    Repeater::make('items')
-                        ->relationship()
-                        ->orderColumn('sort')
-                        ->schema([
-                            TextInput::make('name')->required(),
-                            TextInput::make('quantity')->numeric()->required(),
-                        ])
-                        ->reorderable(),
-                ]),
-        ]);
-    }
-}
-```
-
-Resource wires it:
-
-```php
-public static function form(Schema $schema): Schema
-{
-    return OrderForm::configure($schema);
-}
-```
+Return `OrderForm::configure($schema)` from the Resource's `form()` and `OrderInfolist::configure($schema)` from `infolist()`.
 
 - **MUST** make `configure()` `static` and return the `$schema`.
 - **MUST NOT** extend a parent class or interface on `*Form` / `*Infolist` classes — Filament deliberately leaves them open so `configure()` can accept extra context args (`configure(Schema $schema, ?Customer $forCustomer = null)`) for reuse across panels / pages. Compose, don't inherit.
 
 ## Rules
 
-- **MUST** provide the related model's integer `sort` column before using the relationship repeater example's `->orderColumn('sort')`. UI reordering alone does not persist relationship order.
+- **MUST** provide the related model's integer `sort` column before using `->orderColumn('sort')` on a relationship repeater. UI reordering alone does not persist relationship order.
 - **MUST** extract resource form and infolist definitions from day one, following `app/Filament/Resources/CLAUDE.md` → "Code Quality — extract everything". Page/action schemas may remain inline when they are small and used once.
 - **MUST** mark every required column from the model as `->required()` on the form — Filament does not infer this from the migration.
 - **MUST** handle the database's unique violation as well as declaring `->unique()`. The rule only checks before the write, so a double submit or a concurrent save passes validation twice and the second write throws `Illuminate\Database\UniqueConstraintViolationException`: a 500. Catch it where the record is written, send a `->persistent()` danger notification that names the conflict, and throw `Filament\Support\Exceptions\Halt` so the form stays open.
@@ -585,26 +546,6 @@ Prime components render *arbitrary* content directly in a schema (form, infolist
 | `Image` | image by URL |
 | `UnorderedList` | bullet list of strings or `Text` items |
 
-```php
-use Filament\Schemas\Components\{Text, Icon, UnorderedList};
-use Filament\Support\Enums\FontWeight;
-use Filament\Support\Icons\Heroicon;
-
-Section::make('Permissions')->schema([
-    Text::make('Modifying these permissions may expose sensitive data.')
-        ->color('warning')
-        ->weight(FontWeight::Bold),
-
-    UnorderedList::make([
-        'Admins can edit every record.',
-        'Editors can edit their own.',
-        'Viewers are read-only.',
-    ]),
-
-    Icon::make(Heroicon::ShieldCheck)->color('success')->tooltip('Audited'),
-]),
-```
-
 - **MUST** use a prime over a custom Blade view or a `Placeholder` with raw HTML for static or computed display content. Primes are themed, dark-mode-aware, and support utility injection (`->color(fn ($record) => ...)`).
 - **MUST NOT** confuse a prime with an infolist **entry**: entries (`TextEntry`, `IconEntry`, …) render a labeled *field of the record* (a `<dl>` row); primes render free content not tied to a model attribute. Use a `TextEntry` for "Customer: Acme", a `Text` for "These changes are irreversible."
 - **PREFER** `Text::make(<<<'JS' ... JS)->js()` for content that depends on live form state but needs no PHP — it updates client-side, like the other `*Js` methods (see "Reactivity & rendering").
@@ -613,16 +554,6 @@ Section::make('Permissions')->schema([
 ## Callout — inline info / warning blocks
 
 Use the `Callout` schema component for any inline info, tip, warning, or error block inside a form or infolist. **MUST NOT** hand-roll this with a custom Blade view, a `Placeholder`, or raw HTML — `Callout` already handles status colors, icons, dark mode, and footer actions.
-
-```php
-use Filament\Schemas\Components\Callout;
-
-Callout::make('This order is locked')          // first arg is the HEADING
-    ->description('Unlock it from the payments tab before editing line items.')
-    ->warning()                                 // success() | warning() | danger() | info()
-    ->icon(Heroicon::OutlinedLockClosed)        // optional; the status sets a sensible default
-    ->columnSpanFull();
-```
 
 - `make($heading)` takes the **heading**; `->description(...)` is the body. (It's not `->title()`.)
 - Status methods `->success()` / `->warning()` / `->danger()` / `->info()` set color + default icon in one call; use `->color('primary')` / `->color(null)` for finer control.
@@ -643,33 +574,6 @@ Read-only view of a record. Same `Schema` base, different component palette.
 | `KeyValueEntry`   | flat key/value map                                       |
 | `RepeatableEntry` | HasMany list rendered with a nested schema               |
 
-```php
-final class OrderInfolist
-{
-    public static function configure(Schema $schema): Schema
-    {
-        return $schema->components([
-            Section::make('Summary')->schema([
-                TextEntry::make('reference')->copyable(),
-                TextEntry::make('customer.name')->label('Customer')->icon(\Filament\Support\Icons\Heroicon::OutlinedUser),
-                TextEntry::make('status')->badge(), // enum implements HasLabel and HasColor
-                TextEntry::make('total_cents')->money('USD', divideBy: 100),
-            ])->columns(2),
-
-            Section::make('Items')->schema([
-                RepeatableEntry::make('items')
-                    ->schema([
-                        TextEntry::make('name'),
-                        TextEntry::make('quantity'),
-                        TextEntry::make('price_cents')->money('USD', divideBy: 100),
-                    ])
-                    ->columns(3),
-            ]),
-        ]);
-    }
-}
-```
-
 - **MUST** eager-load relations referenced via dot-notation (`customer.name`) or by `RepeatableEntry::make('items')` on the Resource's `getEloquentQuery()` — same N+1 risk as table columns.
 - **SHOULD** use `Flex::make([...])` with a main `Group` + sidebar `Group` for view pages that mix long-form content (description, comments) with metadata (status, dates). Schema layout uses `Filament\Schemas\Components\Flex`; `Split` belongs to table column layout.
 - **PREFER** `TextEntry::make(...)->badge()` over `IconEntry` for enum status — badges include the label text, which is more scannable than an icon alone.
@@ -683,26 +587,6 @@ Custom entries are the infolist analog of custom columns (`app/Filament/Resource
 
 `Filament\Infolists\Components\ViewEntry` is a real entry whose body is your Blade view. Use it for **one-off** bespoke markup.
 
-```php
-use Filament\Infolists\Components\ViewEntry;
-
-ViewEntry::make('health_score')
-    ->view('filament.infolists.components.score-gauge')
-    ->viewData(['max' => 100])
-    ->columnSpanFull();
-```
-
-```blade
-{{-- resources/views/filament/infolists/components/score-gauge.blade.php --}}
-@php($score = (int) $getState())
-<div class="flex items-center gap-3">
-    <div class="h-2 flex-1 rounded-full bg-gray-200 dark:bg-gray-700">
-        <div class="h-2 rounded-full bg-primary-500" style="width: {{ $score }}%"></div>
-    </div>
-    <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $score }}/{{ $max }}</span>
-</div>
-```
-
 Inside the view: `$getState()` is the entry's value, `$record` is the model, `$get('other_field')` reads sibling state, `$operation` is `view`/`edit`/`create`, `$this` is the Livewire component, `$entry` is the entry instance.
 
 ### Custom entry class — when it's reused or configurable
@@ -713,47 +597,7 @@ When the same entry ships in ≥2 infolists, or needs its own fluent config (`->
 php artisan make:filament-infolist-entry ScoreGaugeEntry
 ```
 
-```php
-namespace App\Filament\Infolists\Components;
-
-use Closure;
-use Filament\Infolists\Components\Entry;
-
-final class ScoreGaugeEntry extends Entry
-{
-    protected string $view = 'filament.infolists.components.score-gauge-entry';
-
-    protected int | Closure $max = 100;
-
-    public function max(int | Closure $max): static
-    {
-        $this->max = $max;
-
-        return $this;
-    }
-
-    public function getMax(): int
-    {
-        return $this->evaluate($this->max);   // resolves a closure + injects $record, etc.
-    }
-}
-```
-
-Public getters become "variable functions" in the view (`getMax()` → `$getMax()`). **MUST** wrap the markup in the entry wrapper so the label, hint, and layout chrome render like any other entry:
-
-```blade
-{{-- resources/views/filament/infolists/components/score-gauge-entry.blade.php --}}
-<x-dynamic-component :component="$getEntryWrapperView()" :entry="$entry">
-    @php($score = (int) $getState())
-    <div class="h-2 rounded-full bg-gray-200 dark:bg-gray-700">
-        <div class="h-2 rounded-full bg-primary-500" style="width: {{ $score / $getMax() * 100 }}%"></div>
-    </div>
-</x-dynamic-component>
-```
-
-```php
-ScoreGaugeEntry::make('health_score')->max(100);
-```
+Public getters become "variable functions" in the view (`getMax()` → `$getMax()`). **MUST** wrap the markup with `$getEntryWrapperView()` and pass `$entry` so the label, hint and layout render like any other entry.
 
 - **MUST** put resource-specific entries in `app/Filament/Resources/{Models}/Schemas/Components/`; generic, model-agnostic entries may live in `app/Filament/Infolists/Components/`.
 - **MUST** keep Blade views under `resources/views/filament/infolists/components/` and namespace resource-specific view files to avoid collisions.
